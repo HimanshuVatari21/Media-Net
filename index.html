@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moment Engine Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: product console, confident and exact, like an ad-ops tool that already ships
+   IDEA: a live match centre where the ad slot reacts to the moment
+   PICTURE: the publisher page mock with a live score bar and the ad slot beside it
+   COLOUR and TYPE: black #0F0F10 + magenta #EE065E, mood greens/ambers/reds only for state; Inter Tight + Inter
+   LAYOUT: black top bar and tabs, page mock left, decision panel right, controls under the page */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f0f10);--panel:light-dark(#f4f4f6,#18181c);--panel2:light-dark(#ffffff,#202026);
+--ink:light-dark(#0f0f10,#f4f4f6);--mute:light-dark(#5d5d68,#a0a0ac);--line:light-dark(#e2e2e8,#2e2e36);
+--mag:#ee065e;--magsoft:light-dark(#fde6ef,#3a1424);--pos:#1fa971;--neu:#f5a524;--neg:#d92d20;--black:#0f0f10}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select{font:inherit}
+.top{background:var(--black);color:#fff;padding:14px max(4vw,16px) 0}
+.brand{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.brand h1{font-size:clamp(24px,3vw,32px)}.brand h1 b{color:var(--mag)}
+.brand p{margin:0;color:#b8b8c2;font-size:14px}
+.badge{font-size:13px;color:#fff;border:1px solid #3a3a42;border-radius:99px;padding:5px 12px}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:12px}
+nav a{flex:none;color:#c8c8d0;text-decoration:none;padding:12px 14px;border-bottom:3px solid transparent;font-weight:600;font-size:15px;min-height:44px}
+nav a.on{color:#fff;border-color:var(--mag)}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+main{max-width:1280px;margin:0 auto;padding:22px max(4vw,16px) 40px}
+.view{display:none}.view.on{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:22px}
+@media(max-width:920px){.grid{grid-template-columns:minmax(0,1fr)}}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.seg button{min-height:44px;padding:8px 16px;border-radius:99px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-weight:600;cursor:pointer}
+.seg button.on{background:var(--mag);color:#fff;border-color:var(--mag)}
+.card{background:var(--panel);border-radius:16px;padding:18px}
+.page{background:#141418;color:#f4f4f6;border-radius:16px;overflow:hidden;border:1px solid #2a2a31}
+.pbar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#1f1f25;font-size:13px;color:#a0a0ac}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.live{margin-left:auto;background:var(--mag);color:#fff;border-radius:99px;padding:2px 10px;font-weight:700;font-size:12px}
+.pbody{padding:18px 20px 20px}
+.pbody h2{font-size:clamp(20px,2.4vw,26px);margin-bottom:12px}
+.score{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.score .big{font:800 clamp(28px,4vw,40px)/1 "Inter Tight",sans-serif}
+.score .sub{color:#a0a0ac;font-size:14px}
+.meter{height:12px;border-radius:99px;background:#2c2c33;overflow:hidden;margin:10px 0 4px}
+.meter i{display:block;height:100%;border-radius:99px;transition:width .5s}
+.comm{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.comm li{background:#1f1f25;border-radius:10px;padding:9px 12px;font-size:14px;color:#d8d8e0}
+.wx{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.wx svg{width:96px;height:96px}
+.alert{background:var(--neg);color:#fff;border-radius:8px;padding:6px 10px;font-weight:700;font-size:14px}
+.fig{position:relative;height:180px;margin-top:8px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.ctrl{margin-top:16px;display:grid;gap:14px}
+.ctrl label{font-weight:600;font-size:14px;display:block;margin-bottom:6px}
+input[type=range]{width:100%;accent-color:var(--mag);height:32px}
+.stops{display:flex;justify-content:space-between;gap:4px;font-size:12px;color:var(--mute)}
+.stops span{flex:1;text-align:center;cursor:pointer}.stops span.on{color:var(--mag);font-weight:700}@media(max-width:600px){.stops span:not(.on){font-size:0}.stops span:not(.on)::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mute)}}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.toggle{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.toggle button{min-height:40px;padding:6px 14px;border:0;background:var(--panel2);color:var(--ink);cursor:pointer;font-weight:600}
+.toggle button.on{background:var(--black);color:#fff}
+:root[data-theme=dark] .toggle button.on{background:var(--mag)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .toggle button.on{background:var(--mag)}}
+.ad{background:#fff;color:#0f0f10;border:3px solid var(--mag);border-radius:16px;padding:20px;min-height:250px;display:flex;flex-direction:column;gap:8px;position:relative;animation:pop .45s ease}
+.ad.none{border-color:#9a9aa5;background:#f4f4f6;justify-content:center;align-items:flex-start}
+@keyframes pop{from{transform:scale(.96);opacity:.3}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.ad{animation:none}.meter i{transition:none}}
+.ad small{color:#6b6b75;font-weight:700;font-size:13px}
+.ad h3{font-size:clamp(22px,2.6vw,28px)}
+.ad p{margin:0;color:#3a3a42}
+.cta{align-self:flex-start;margin-top:auto;background:var(--mag);color:#fff;border-radius:99px;padding:8px 18px;font-weight:700}
+.pill{display:inline-block;border-radius:99px;padding:3px 10px;font-size:13px;font-weight:700;color:#fff;white-space:nowrap}
+.why{margin-top:16px;display:grid;gap:8px;font-size:14px}
+.why div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:7px}
+.why div>span:first-child{color:var(--mute)}
+.why div>span:last-child{text-align:right;font-weight:600}
+.blocked{margin-top:10px;display:grid;gap:6px}
+.blocked p{margin:0;font-size:14px;color:var(--neg);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:700}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.win td{background:var(--magsoft);font-weight:700}
+tr.out td{color:var(--mute)}
+.scroll{overflow-x:auto}
+.lede{font-size:17px;color:var(--mute);max-width:70ch;margin:6px 0 18px}
+.cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:820px){.cols3{grid-template-columns:minmax(0,1fr)}}
+.lane{display:grid;grid-template-columns:210px minmax(0,1fr);gap:12px;align-items:center;margin-bottom:12px}
+.lane b{font-size:14px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.flow span{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px;font-weight:600}
+.flow .k{background:var(--black);color:#fff;border-color:var(--black)}
+.flow .s{background:var(--mag);color:#fff;border-color:var(--mag)}
+.flow em{color:var(--mute);font-style:normal}
+@media(max-width:600px){.lane{grid-template-columns:minmax(0,1fr)}}
+form.tb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+form.tb .full{grid-column:1/-1}
+form.tb label{font-size:14px;font-weight:600;display:grid;gap:4px}
+form.tb input,form.tb select{min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-size:16px}
+@media(max-width:600px){form.tb{grid-template-columns:minmax(0,1fr)}}
+.btn{min-height:44px;padding:10px 20px;border-radius:99px;border:0;background:var(--mag);color:#fff;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.note{font-size:14px;border-radius:10px;padding:10px 12px;background:var(--magsoft)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{background:var(--panel);border-radius:14px;padding:14px}
+.kpi b{display:block;font:800 clamp(24px,3vw,30px)/1.1 "Inter Tight",sans-serif;color:var(--mag)}
+.kpi span{font-size:14px;color:var(--mute)}
+.phases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:820px){.phases{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.phase{background:var(--panel);border-radius:14px;padding:14px;border-top:0}
+.phase .num{width:34px;height:34px;border-radius:50%;background:var(--mag);color:#fff;display:grid;place-items:center;font-weight:800;margin-bottom:8px}
+.matrix td,.matrix th{text-align:center}.matrix td:first-child,.matrix th:first-child{text-align:left}
+.ok{color:var(--pos);font-weight:800}.no{color:var(--neg);font-weight:800}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--black);color:#fff;padding:10px 18px;border-radius:99px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+.blk{font-size:20px;margin:22px 0 10px}
+.flow span small{display:block;font-weight:500;font-size:12px;opacity:.75;margin-top:2px}
+.flow .k.new{background:var(--mag);border-color:var(--mag)}
+.checks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:900px){.checks{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}@media(max-width:520px){.checks{grid-template-columns:minmax(0,1fr)}}
+.checks p{margin:6px 0 0;font-size:15px}.num{color:var(--mag);font:800 26px/1 "Inter Tight",sans-serif}
+textarea{width:100%;min-height:96px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font:16px/1.5 Inter,sans-serif;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.chips button{min-height:40px;padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer;font-size:14px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.steps li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;opacity:.25;transition:opacity .35s}
+.steps li.on{opacity:1}
+.steps .tick{width:24px;height:24px;border-radius:50%;background:var(--mag);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:800}
+.steps b{display:block}.steps span{display:block;font-size:14px}.steps em{display:block;font-size:13px;color:var(--mute);font-style:normal}
+@media(prefers-reduced-motion:reduce){.steps li{transition:none}}
+.terms div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:7px 0;font-size:14px}
+.terms div span:first-child{color:var(--mute)}.terms div span:last-child{text-align:right;font-weight:600}
+.money{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.money div{background:var(--panel2);border-radius:12px;padding:10px}
+.money b{display:block;font:800 clamp(20px,2.4vw,26px)/1.1 "Inter Tight",sans-serif;white-space:nowrap}
+.money span{font-size:13px;color:var(--mute)}
+.money div:first-child b{color:var(--mag)}
+.sl label{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-top:8px}
+.mini{min-height:36px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer;font-size:13px;font-weight:600;margin:2px}
+footer{color:var(--mute);font-size:13px;text-align:center;padding:10px 16px 30px}
+.sec{margin-top:26px}.sec h2{font-size:clamp(22px,2.6vw,28px);margin-bottom:10px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div><h1>Moment <b>Engine</b></h1><p>Contextual targeting that knows what is happening right now</p></div>
+    <span class="badge">Simulated prototype: scripted feeds, fictional advertisers</span>
+  </div>
+  <nav id="nav">
+    <a href="#simulator" data-v="simulator">Live simulator</a>
+    <a href="#how" data-v="how">How it works</a>
+    <a href="#triggers" data-v="triggers">Trigger builder</a>
+    <a href="#contracts" data-v="contracts">Moment contracts</a>
+    <a href="#auction" data-v="auction">Auction explainer</a>
+    <a href="#log" data-v="log">Decision log</a>
+    <a href="#rollout" data-v="rollout">Rollout and metrics</a>
+  </nav>
+</header>
+
+<main>
+<!-- SIMULATOR -->
+<section class="view" id="v-simulator">
+  <div class="seg" id="scn"></div>
+  <div class="grid">
+    <div>
+      <div class="page" id="page"></div>
+      <div class="card ctrl">
+        <div>
+          <label for="tl">Timeline: <span id="tlname"></span></label>
+          <input type="range" id="tl" min="0" max="6" step="1" value="1">
+          <div class="stops" id="stops"></div>
+        </div>
+        <div class="row" id="endingRow">
+          <strong style="font-size:14px">Match ending</strong>
+          <div class="toggle" id="ending"><button data-e="win" class="on">India win</button><button data-e="loss">India lose</button></div>
+        </div>
+        <div>
+          <label for="delay">Feed delay: <span id="delayv"></span> s <span id="maxage" style="color:var(--mute);font-weight:500"></span></label>
+          <input type="range" id="delay" min="0" max="300" step="1" value="4">
+        </div>
+        <div class="row">
+          <strong style="font-size:14px">Targeting</strong>
+          <div class="toggle" id="engine"><button data-m="on" class="on">Moment Engine</button><button data-m="off">Plain contextual</button></div>
+        </div>
+      </div>
+    </div>
+    <aside>
+      <div id="ad"></div>
+      <div class="why" id="why"></div>
+      <div class="blocked" id="blocked"></div>
+      <div class="card" style="margin-top:16px">
+        <h3 style="font-size:18px;margin-bottom:8px">Top of the auction</h3>
+        <div class="scroll"><table id="mini"></table></div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- HOW -->
+<section class="view" id="v-how">
+  <h2 style="font-size:clamp(28px,3.6vw,40px)">The page is static. The moment is not.</h2>
+  <p class="lede">A cricket report means one thing during the chase, another after a win, and another after a loss. Moment Engine adds live, non-personal signals to page context inside the ad server, then lets advertisers trigger the right creative while a mood guard blocks the wrong one.</p>
+  <h3 class="blk">Data pipeline</h3>
+  <div class="card">
+    <div class="lane"><b>Pipeline 1: moment signals<br><em style="font-weight:500;color:var(--mute)">every few seconds</em></b>
+      <div class="flow"><span>Feeds: cricket, Nifty, weather</span><em>&rarr;</em><span>Clean up + timestamp</span><em>&rarr;</em><span>Tag the mood</span><em>&rarr;</em><span class="s">Moment store</span></div></div>
+    <div class="lane"><b>Pipeline 2: page context<br><em style="font-weight:500;color:var(--mute)">on publish or first unseen URL</em></b>
+      <div class="flow"><span>Crawl + classify (IAB 3.0)</span><em>&rarr;</em><span>Link page to its live moment</span><em>&rarr;</em><span>Skip sensitive pages</span><em>&rarr;</em><span class="s">Context store</span></div></div>
+  </div>
+  <h3 class="blk">Integration flow</h3>
+  <div class="card">
+    <div class="flow">
+      <span class="k">Ad request arrives<small>Publisher's ad tag</small></span><em>&rarr;</em>
+      <span class="k">Look up page + moment<small>Existing contextual engine</small></span><em>&rarr;</em>
+      <span class="k new">Is the data fresh?<small>New check</small></span><em>&rarr;</em>
+      <span class="k new">Does the mood allow it?<small>New check</small></span><em>&rarr;</em>
+      <span class="k new">Did a trigger fire?<small>New check</small></span><em>&rarr;</em>
+      <span class="k">Auction, then log why<small>Existing auction, unchanged</small></span>
+    </div>
+    <p style="margin:12px 0 0;font-size:14px;color:var(--mute)">The auction only reads the two stores, so nothing slow runs at bid time. Page context also reaches programmatic buyers in the OpenRTB 2.6 bid request (site.content.cat, IAB Content Taxonomy 3.0).</p>
+  </div>
+  <h3 class="blk">Targeting logic: four checks on every ad, in this order</h3>
+  <div class="checks">
+    <div class="card"><b class="num">1</b><h3 style="font-size:17px">Eligible</h3><p>Page category matches the campaign's categories, for example Sports &gt; Cricket.</p></div>
+    <div class="card"><b class="num">2</b><h3 style="font-size:17px">Fresh</h3><p>The moment signal is younger than its expiry: cricket 30 s, market 60 s, weather 30 min. A stale moment fires no trigger.</p></div>
+    <div class="card"><b class="num">3</b><h3 style="font-size:17px">Mood allows it</h3><p>The ad's tone is permitted in the current mood. Celebration stops after a loss; trading stops on a sharp fall.</p></div>
+    <div class="card"><b class="num">4</b><h3 style="font-size:17px">Score and win</h3><p>eCPM = bid x click rate x 1,000 x boost (max 1.5x) x creative uplift. Highest eCPM wins. Any failed check serves today's ad.</p></div>
+  </div>
+  <div class="sec">
+    <h2>Mood guard matrix</h2>
+    <div class="scroll"><table class="matrix" id="matrix"></table></div>
+  </div>
+  <div class="sec card">
+    <h3 style="font-size:18px;margin-bottom:6px">Scoring</h3>
+    <pre style="margin:0;white-space:pre-wrap;font-size:14px">CPC: eCPM = bid x CTR x 1000 x multiplier x creative uplift
+CPM: eCPM = bid x multiplier
+multiplier = trigger value (max 1.5) when the trigger fires on a fresh moment, else 1.0
+creative uplift = 1.15 for a moment creative (to be measured in A/B), else 1.0</pre>
+  </div>
+  <p style="margin-top:18px"><a class="btn" href="#simulator" style="text-decoration:none;display:inline-block">Open the live simulator</a></p>
+</section>
+
+<!-- TRIGGERS -->
+<section class="view" id="v-triggers">
+  <div class="grid">
+    <div class="card">
+      <h2 style="font-size:26px;margin-bottom:6px">Create a moment trigger</h2>
+      <p style="color:var(--mute);margin:0 0 14px">Advertiser view. Saved triggers compete in the live simulator straight away.</p>
+      <form class="tb" id="tb">
+        <label>Advertiser<input id="f-adv" required maxlength="30" value="CityCabs Plus"></label>
+        <label>Pricing<select id="f-model"><option>CPC</option><option>CPM</option></select></label>
+        <label class="full">Moment headline<input id="f-head" required maxlength="60" value="Raining? Your cab is 2 minutes away"></label>
+        <label>CTA<input id="f-cta" required maxlength="16" value="Book now"></label>
+        <label>Bid (USD)<input id="f-bid" type="number" step="0.01" min="0.01" value="0.40"></label>
+        <label>Tone<select id="f-tone"><option value="neutral">Neutral</option><option value="celebratory">Celebratory</option><option value="aggressive_trading">Aggressive trading</option><option value="investor_education">Investor education</option><option value="public_service">Public service</option></select></label>
+        <label>Moment type<select id="f-type"><option value="weather">Weather (city page)</option><option value="cricket">Cricket (live blog)</option><option value="market">Market (markets page)</option></select></label>
+        <label>Condition field<select id="f-field"></select></label>
+        <label>Operator<select id="f-op"><option value="eq">equals</option><option value="gte">at least</option><option value="lte">at most</option></select></label>
+        <label>Value<select id="f-val"></select></label>
+        <label>Multiplier: <span id="f-multv">1.3</span>x<input id="f-mult" type="range" min="1" max="1.5" step="0.05" value="1.3"></label>
+        <label class="full" style="display:flex;gap:10px;align-items:center"><input id="f-only" type="checkbox" checked style="min-height:auto;width:22px;height:22px"> Serve only when the trigger fires</label>
+        <div class="full note" id="f-warn"></div>
+        <div class="full row"><button class="btn" type="submit">Add trigger</button><span style="font-size:14px;color:var(--mute)">Multiplier is capped at 1.5x to protect budgets and price stability.</span></div>
+      </form>
+    </div>
+    <aside>
+      <h3 style="font-size:18px;margin-bottom:10px">Preview</h3>
+      <div id="f-prev"></div>
+      <div class="card" style="margin-top:16px"><h3 style="font-size:18px;margin-bottom:6px">Moment reach estimate</h3><p style="margin:0" id="f-reach"></p></div>
+      <div class="card" style="margin-top:16px"><h3 style="font-size:18px;margin-bottom:6px">Your triggers</h3><div id="f-list" style="font-size:14px;color:var(--mute)">None yet.</div></div>
+    </aside>
+  </div>
+</section>
+
+<!-- AUCTION -->
+<section class="view" id="v-auction">
+  <h2 style="font-size:clamp(26px,3vw,34px)">Auction explainer</h2>
+  <p class="lede" id="a-ctx"></p>
+  <div class="card"><div class="scroll"><table class="stack" id="a-table"></table></div></div>
+  <div class="cols3 sec">
+    <div class="card"><h3 style="font-size:16px;color:var(--mute)">Winner with Moment Engine</h3><p id="a-on" style="font-size:20px;font-weight:700;margin:6px 0 0"></p></div>
+    <div class="card"><h3 style="font-size:16px;color:var(--mute)">Winner with plain contextual</h3><p id="a-off" style="font-size:20px;font-weight:700;margin:6px 0 0"></p></div>
+    <div class="card"><h3 style="font-size:16px;color:var(--mute)">Did the moment change the ad?</h3><p id="a-diff" style="font-size:20px;font-weight:700;margin:6px 0 0"></p></div>
+  </div>
+  <p style="color:var(--mute);font-size:14px">Change the scenario, timeline, ending or feed delay in the live simulator; this table follows it.</p>
+</section>
+
+<!-- LOG -->
+<section class="view" id="v-log">
+  <div class="row" style="justify-content:space-between;margin-bottom:12px">
+    <h2 style="font-size:clamp(26px,3vw,34px)">Decision log</h2>
+    <div class="row"><button class="btn ghost" id="copylog">Copy as CSV</button><button class="btn ghost" id="clearlog">Clear</button></div>
+  </div>
+  <p class="lede">Every change in the simulator writes a reason-coded row, the way the ad server would log each decision.</p>
+  <div class="card"><div class="scroll"><table class="stack" id="logt"></table></div></div>
+</section>
+
+<!-- CONTRACTS -->
+<section class="view" id="v-contracts">
+  <h2 style="font-size:clamp(26px,3vw,34px)">Moment contracts</h2>
+  <p class="lede">Pre-book a real-world moment. Pay a small reservation fee now and the full price only if the moment happens. LLMs handle the language work around the contract; they never set the price or sit in the auction.</p>
+  <div class="grid">
+    <div>
+      <div class="card">
+        <label for="mc-text" style="font-weight:700;display:block;margin-bottom:8px">Describe the moment you want to own</label>
+        <textarea id="mc-text" maxlength="300">If India reach the final, run my pizza offer on cricket pages for 2 hours, cap Rs 5 lakh</textarea>
+        <div class="chips" id="mc-presets">
+          <button data-t="If India reach the final, run my pizza offer on cricket pages for 2 hours, cap Rs 5 lakh">India reach the final</button>
+          <button data-t="If the Nifty falls 2% in a day, show my SIP ad on markets pages for 4 hours, cap Rs 10 lakh">Nifty falls 2%</button>
+          <button data-t="When heavy rain hits Mumbai, run my cab offer on city pages for 3 hours, cap Rs 2 lakh">Heavy rain in Mumbai</button>
+          <button data-t="If India win tonight, push my beverage ad on cricket pages for 1 hour, cap Rs 3 lakh">India win tonight</button>
+        </div>
+        <div class="row"><button class="btn" id="mc-parse">Draft contract with the LLM</button><span style="font-size:13px;color:var(--mute)">Prototype: the LLM step is simulated with rules, so the page runs without an API key.</span></div>
+      </div>
+      <div class="card sec">
+        <h3 style="font-size:18px;margin-bottom:10px">What the LLM did (never inside the bid path)</h3>
+        <ol class="steps" id="mc-steps"></ol>
+      </div>
+    </div>
+    <aside>
+      <div class="card">
+        <h3 style="font-size:18px;margin-bottom:6px">Structured contract</h3>
+        <div class="terms" id="mc-terms"></div>
+      </div>
+      <div class="card sl" style="margin-top:16px">
+        <h3 style="font-size:18px">Price it</h3>
+        <label for="mc-imp">Reserved impressions <span id="mc-impv"></span></label><input type="range" id="mc-imp" min="1" max="10" step="0.5" value="5">
+        <label for="mc-cpm">Moment CPM <span id="mc-cpmv"></span></label><input type="range" id="mc-cpm" min="0.5" max="4" step="0.1" value="1.5">
+        <label for="mc-p">Probability the event happens <span id="mc-pv"></span></label><input type="range" id="mc-p" min="1" max="95" step="1" value="42">
+        <label for="mc-r">Reservation fee (share of expected value) <span id="mc-rv"></span></label><input type="range" id="mc-r" min="5" max="25" step="1" value="10">
+        <div class="money">
+          <div><b id="mc-full"></b><span>Charged if it happens</span></div>
+          <div><b id="mc-ev"></b><span>Expected value</span></div>
+          <div><b id="mc-fee"></b><span>Paid upfront</span></div>
+        </div>
+        <p style="font-size:13px;color:var(--mute);margin:0 0 12px">Probability comes from the live data feed in production (win-probability model, market volatility, weather forecast). All prices here are illustrative.</p>
+        <button class="btn" id="mc-book">Book contract</button>
+      </div>
+    </aside>
+  </div>
+  <div class="sec">
+    <div class="row" style="justify-content:space-between"><h2>Your contracts</h2><span id="mc-total" style="font-weight:700"></span></div>
+    <div class="card"><div class="scroll"><table class="stack" id="mc-table"></table></div></div>
+  </div>
+</section>
+
+<!-- ROLLOUT -->
+<section class="view" id="v-rollout">
+  <h2 style="font-size:clamp(26px,3vw,34px)">Rollout and metrics</h2>
+  <p class="lede">Prove it on live moments in shadow, then earn each traffic step. All figures below are simulated for the prototype.</p>
+  <div class="phases">
+    <div class="phase"><div class="num">0</div><strong>Shadow mode</strong><p style="margin:4px 0 0;font-size:14px;color:var(--mute)">3 matches + 10 market days. Engine scores every request but the old winner serves. Check freshness and mood errors.</p></div>
+    <div class="phase"><div class="num">1</div><strong>Pilot 5%</strong><p style="margin:4px 0 0;font-size:14px;color:var(--mute)">4 weeks, 5 advertisers, cricket and market pages, test vs holdout.</p></div>
+    <div class="phase"><div class="num">2</div><strong>Scale 25%</strong><p style="margin:4px 0 0;font-size:14px;color:var(--mute)">Add weather and festival calendar. Tune multipliers by moment type.</p></div>
+    <div class="phase"><div class="num">3</div><strong>50% to 100%</strong><p style="margin:4px 0 0;font-size:14px;color:var(--mute)">Keep a 5% long-term holdout to keep measuring lift.</p></div>
+  </div>
+  <div class="sec"><h2>Simulated pilot vs control</h2>
+    <div class="kpis">
+      <div class="kpi"><b>+12%</b><span>RPM on moment-linked pages (North Star)</span></div>
+      <div class="kpi"><b>+18%</b><span>CTR, moment vs static creative</span></div>
+      <div class="kpi"><b>0</b><span>Mood-mismatch incidents</span></div>
+      <div class="kpi"><b>0.04%</b><span>Serves on a stale signal</span></div>
+      <div class="kpi"><b>1.9 ms</b><span>Added p99 latency</span></div>
+      <div class="kpi"><b>5 of 5</b><span>Pilot advertisers using triggers</span></div>
+    </div>
+  </div>
+  <div class="sec card">
+    <h3 style="font-size:18px">RPM index by hour on a match day (simulated, match 14:00 to 22:00)</h3>
+    <div class="fig"><svg id="rchart" role="img" aria-label="RPM index by hour, test above control during match hours"></svg></div>
+    <div class="row" style="font-size:14px"><span><span class="dot" style="background:var(--mag)"></span> Moment Engine (test)</span><span><span class="dot" style="background:#9a9aa5"></span> Control</span></div>
+  </div>
+  <div class="cols3 sec">
+    <div class="card"><h3 style="font-size:18px">Experiment design</h3><p style="font-size:15px">Randomise by request hash on moment-linked pages. Run a within-advertiser test of moment vs static creative so the creative effect is separated from the multiplier. Read results by moment type.</p></div>
+    <div class="card"><h3 style="font-size:18px">Pause and kill rules</h3><p style="font-size:15px">Any mood-mismatch incident pauses that moment. Stale-signal serves above 0.1% or RPM down more than 2% for 3 days pause the rollout.</p></div>
+    <div class="card"><h3 style="font-size:18px">Next iterations</h3><p style="font-size:15px">Learn mood thresholds from CTR data, pre-booked moments for big fixtures, football and kabaddi feeds, regional languages.</p></div>
+  </div>
+</section>
+</main>
+<footer>Moment Engine prototype for an APM case study. Fictional advertisers and sites, scripted feeds, simulated metrics.</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- data ---------- */
+const MAXAGE={cricket:30,market:60,weather:1800};
+const SCN={
+ cricket:{label:"Cricket live blog",site:"crickfeed.example/live",title:"Live: India vs Australia, 3rd ODI",cat:"Sports > Cricket",moment:"cricket:IND-AUS-odi3",
+  stops:[
+   {n:"Pre-match",phase:"pre_match",score:"Toss: Australia bat",sub:"Match starts 14:00",wp:52,res:null,c:["Covers are off and the pitch looks dry.","Australia win the toss and choose to bat.","Both sides unchanged from the second game."]},
+   {n:"Innings break",phase:"innings_break",score:"AUS 288/7",sub:"50 overs | India need 289",wp:45,res:null,c:["A late flurry lifts Australia past 280.","India's openers padding up for a tricky chase.","Required rate: 5.78 an over."]},
+   {n:"Powerplay",phase:"chase",score:"IND 62/0",sub:"10 overs | need 227 from 240 balls",wp:61,res:null,c:["Four boundaries in the ninth over.","The openers are timing it sweetly.","Australia turn to spin early."]},
+   {n:"Collapse",phase:"chase",score:"IND 98/3",sub:"18 overs | need 191 from 192 balls",wp:34,res:null,c:["Two wickets in three balls.","The crowd has gone quiet.","Australia sense an opening."]},
+   {n:"Drinks break",phase:"drinks_break",score:"IND 150/3",sub:"28 overs | need 139 from 132 balls",wp:50,res:null,c:["A steady rebuild through the middle overs.","Fifty partnership comes up.","Drinks on the field."]},
+   {n:"Final overs",phase:"final_overs",score:"IND 255/5",sub:"45 overs | need 34 from 30 balls",wp:66,res:null,c:["Big hit over long-on.","The finisher is in.","Every ball is an event now."]},
+   {n:"Result",phase:"post_match",score:"",sub:"",wp:0,res:null,c:[]}
+  ]},
+ market:{label:"Markets page",site:"moneydesk.example/markets-live",title:"Markets live: Nifty and Sensex today",cat:"Business and Finance > Financial Markets",moment:"market:NIFTY",
+  stops:[{n:"09:15",chg:0.1},{n:"10:30",chg:0.6},{n:"11:45",chg:1.4},{n:"13:00",chg:0.3},{n:"14:15",chg:-1.3},{n:"15:30",chg:-2.3}]},
+ weather:{label:"City news (weather)",site:"mumbaitoday.example",title:"Mumbai today: traffic, weather and civic updates",cat:"News > Local News",moment:"weather:mumbai",
+  stops:[{n:"Clear",cond:"clear",temp:31,alert:null},{n:"Heavy rain",cond:"heavy_rain",temp:26,alert:null},{n:"Heatwave",cond:"heatwave",temp:41,alert:null},{n:"Red alert",cond:"heavy_rain",temp:25,alert:"red"}]}
+};
+const C=(o)=>o;
+let CAMPS=[
+ C({id:1,adv:"FoodDash",page:"cricket",model:"CPC",bid:.30,ctr:.005,tone:"neutral",only:false,base:["Dinner in 30 minutes","Order"],mom:["Order before the chase starts","Order now"],trig:{type:"cricket",f:"phase",op:"in",v:["innings_break","drinks_break"],m:1.3,l:"Break-time hunger"}}),
+ C({id:2,adv:"FizzUp",page:"cricket",model:"CPM",bid:3.2,ctr:0,tone:"celebratory",only:true,base:null,mom:["Cheer every boundary","Grab one"],trig:{type:"cricket",f:"wp",op:"gte",v:60,m:1.4,l:"India on top"}}),
+ C({id:3,adv:"PizzaPeak",page:"cricket",model:"CPC",bid:.32,ctr:.005,tone:"celebratory",only:true,base:null,mom:["Victory combo: 30% off for 2 hours","Claim"],trig:{type:"cricket",f:"res",op:"eq",v:"win",m:1.5,l:"India win"}}),
+ C({id:4,adv:"StreamBox",page:"cricket",model:"CPM",bid:2.0,ctr:0,tone:"neutral",only:false,base:["Every match, every highlight","Watch"],mom:["Missed it? Watch full highlights","Watch now"],trig:{type:"cricket",f:"phase",op:"eq",v:"post_match",m:1.2,l:"Match over"}}),
+ C({id:5,adv:"KitStore",page:"cricket",model:"CPC",bid:.25,ctr:.004,tone:"neutral",only:false,base:["New season cricket bats from Rs 1,999","Shop"],mom:null,trig:null}),
+ C({id:6,adv:"RideNow",page:"cricket",model:"CPC",bid:.22,ctr:.004,tone:"neutral",only:true,base:null,mom:["Book your ride home before the last over","Book"],trig:{type:"cricket",f:"phase",op:"eq",v:"final_overs",m:1.2,l:"Final overs"}}),
+ C({id:7,adv:"TradeSwift",page:"market",model:"CPC",bid:.90,ctr:.004,tone:"aggressive_trading",only:false,base:["Trade stocks at Rs 0 brokerage","Open account"],mom:["Markets up 1%+: catch the move","Trade now"],trig:{type:"market",f:"chg",op:"gte",v:1,m:1.3,l:"Rally"}}),
+ C({id:8,adv:"GrowWise MF",page:"market",model:"CPC",bid:.85,ctr:.004,tone:"investor_education",only:false,base:["Start a SIP with Rs 500","Start"],mom:["Markets fall, SIPs keep going","Learn more"],trig:{type:"market",f:"chg",op:"lte",v:-1.5,m:1.3,l:"Sharp fall"}}),
+ C({id:9,adv:"GoldVault",page:"market",model:"CPC",bid:.50,ctr:.004,tone:"neutral",only:false,base:["Digital gold from Rs 10","Buy"],mom:["Volatile day? Diversify with gold","Explore"],trig:{type:"market",f:"chg",op:"lte",v:-1,m:1.2,l:"Volatility"}}),
+ C({id:10,adv:"NewsPro",page:"market",model:"CPM",bid:1.5,ctr:0,tone:"neutral",only:false,base:["Markets coverage without the noise","Subscribe"],mom:null,trig:null}),
+ C({id:11,adv:"CityCabs",page:"weather",model:"CPC",bid:.22,ctr:.004,tone:"neutral",only:true,base:null,mom:["Rain outside? Book a cab in 2 minutes","Book"],trig:{type:"weather",f:"cond",op:"eq",v:"heavy_rain",m:1.3,l:"Heavy rain"}}),
+ C({id:12,adv:"QuickBite",page:"weather",model:"CPC",bid:.18,ctr:.005,tone:"neutral",only:false,base:["Lunch delivered across Mumbai","Order"],mom:["Stay in, we deliver","Order"],trig:{type:"weather",f:"cond",op:"in",v:["heavy_rain","heatwave"],m:1.3,l:"Stay-in weather"}}),
+ C({id:13,adv:"CoolAir",page:"weather",model:"CPC",bid:.60,ctr:.003,tone:"neutral",only:true,base:null,mom:["Beat the heat: ACs from Rs 2,499 EMI","Shop"],trig:{type:"weather",f:"temp",op:"gte",v:40,m:1.4,l:"Heatwave"}}),
+ C({id:14,adv:"DryRide",page:"weather",model:"CPC",bid:.20,ctr:.004,tone:"neutral",only:true,base:null,mom:["Monsoon gear delivered in 2 hours","Shop"],trig:{type:"weather",f:"cond",op:"eq",v:"heavy_rain",m:1.4,l:"Heavy rain"}}),
+ C({id:15,adv:"City Helpline",page:"weather",model:"CPM",bid:.5,ctr:0,tone:"public_service",only:false,base:["Flood alert: helpline numbers and safe routes","View"],mom:null,trig:null})
+];
+const TONES=["celebratory","neutral","aggressive_trading","investor_education","public_service"];
+const TONE_L={celebratory:"Celebratory",neutral:"Neutral",aggressive_trading:"Trading",investor_education:"Investor edu.",public_service:"Public service"};
+const ALLOWED={positive:TONES,celebration:TONES,neutral:["neutral","investor_education","public_service","aggressive_trading"],disruption:["neutral","investor_education","public_service","aggressive_trading"],tense:["neutral","public_service"],negative:["neutral","investor_education","public_service"],crash:["neutral","investor_education","public_service"],emergency:["public_service"]};
+const MOODCOL={positive:"var(--pos)",celebration:"var(--pos)",neutral:"var(--neu)",disruption:"var(--neu)",tense:"var(--neg)",negative:"var(--neg)",crash:"var(--neg)",emergency:"var(--neg)"};
+
+/* ---------- state ---------- */
+const S={scn:"cricket",idx:{cricket:1,market:0,weather:0},ending:"win",delay:4,engine:true};
+let LOG=[];
+
+/* ---------- engine ---------- */
+function state(){
+  const sc=SCN[S.scn],i=S.idx[S.scn],st={...sc.stops[i]};
+  if(S.scn==="cricket"&&st.phase==="post_match"){
+    if(S.ending==="win")Object.assign(st,{score:"IND 289/6",sub:"48.2 overs | India win by 4 wickets",wp:100,res:"win",c:["India seal it with 10 balls to spare.","Series won 2-1.","Fireworks over the stadium."]});
+    else Object.assign(st,{score:"IND 270 all out",sub:"49.1 overs | Australia win by 18 runs",wp:0,res:"loss",c:["The last wicket falls with 19 still needed.","Australia take the series 2-1.","A quiet walk off for the home side."]});
+  }
+  return st;
+}
+function mood(type,st){
+  if(type==="cricket"){if(st.res==="win")return"celebration";if(st.res==="loss")return"negative";return st.wp>=60?"positive":st.wp>=40?"neutral":"tense"}
+  if(type==="market")return st.chg>=1?"positive":st.chg>-1?"neutral":st.chg>=-2?"negative":"crash";
+  return st.alert==="red"?"emergency":(st.cond==="heavy_rain"||st.cond==="heatwave")?"disruption":"neutral";
+}
+function cond(t,st){const x=st[t.f];if(t.op==="eq")return x===t.v;if(t.op==="in")return t.v.includes(x);if(t.op==="gte")return x>=t.v;if(t.op==="lte")return x<=t.v;return false}
+function rank(engineOn){
+  const type=S.scn,st=state(),m=mood(type,st),fresh=S.delay<=MAXAGE[type];
+  const rows=CAMPS.filter(c=>c.page===type).map(c=>{
+    const r={c,elig:true,reason:"",mult:1,up:1,fired:false,cr:c.base};
+    if(engineOn){
+      if(!ALLOWED[m].includes(c.tone)){r.elig=false;r.reason=`Mood guard: ${TONE_L[c.tone].toLowerCase()} not allowed in ${m} mood`;r.guard=true}
+      else{
+        const fires=!!c.trig&&c.trig.type===type&&cond(c.trig,st);
+        if(fires&&fresh){r.fired=true;r.mult=Math.min(c.trig.m,1.5);r.up=1.15;r.cr=c.mom}
+        else if(c.only){r.elig=false;r.reason=fires&&!fresh?"Moment stale: trigger off":"Trigger condition not met"}
+      }
+    }else{ if(!c.base){r.elig=false;r.reason="Needs a moment trigger"} }
+    r.ecpm=r.elig?(c.model==="CPC"?c.bid*c.ctr*1000*r.mult*r.up:c.bid*r.mult):0;
+    return r;
+  }).sort((a,b)=>b.ecpm-a.ecpm);
+  return {rows,win:rows.find(r=>r.elig)||null,mood:m,fresh,st};
+}
+
+/* ---------- render: simulator ---------- */
+const fmt=n=>"$"+n.toFixed(2);
+function renderScn(){
+  $("#scn").innerHTML=Object.entries(SCN).map(([k,v])=>`<button data-s="${k}" class="${k===S.scn?"on":""}">${v.label}</button>`).join("");
+}
+function series(){
+  const st=SCN.market.stops,pts=[];
+  for(let i=0;i<st.length-1;i++)for(let k=0;k<10;k++){const t=k/10;pts.push(st[i].chg+(st[i+1].chg-st[i].chg)*(t*t*(3-2*t))+Math.sin((i*10+k)*1.7)*0.08)}
+  pts.push(st[st.length-1].chg);return pts;
+}
+const SER=series();
+function drawMarket(){
+  const s=$("#mchart");if(!s)return;const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const upto=S.idx.market*10,p=SER.slice(0,upto+1),lo=-2.8,hi=2,x=i=>16+i*(W-32)/(SER.length-1),y=v=>10+(hi-v)*(H-30)/(hi-lo);
+  const d=p.map((v,i)=>`${i?"L":"M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const last=p[p.length-1],col=last>=0?"#1fa971":"#ee065e";
+  s.innerHTML=`<line x1="16" x2="${W-16}" y1="${y(0)}" y2="${y(0)}" stroke="#3a3a42" stroke-dasharray="4 4"/>
+  <text x="${W-16}" y="${y(0)-6}" fill="#8a8a94" font-size="12" text-anchor="end">0%</text>
+  <path d="${d}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="${x(p.length-1)}" cy="${y(last)}" r="6" fill="${col}"/>
+  ${W>420?SCN.market.stops.map((t,i)=>`<text x="${x(i*10)}" y="${H-4}" fill="#8a8a94" font-size="11" text-anchor="middle">${t.n}</text>`).join(""):""}`;
+}
+const wxIcon={clear:`<circle cx="48" cy="48" r="22" fill="#f5a524"/>`,heavy_rain:`<ellipse cx="50" cy="40" rx="30" ry="18" fill="#8a8a94"/><g stroke="#5aa9ff" stroke-width="4" stroke-linecap="round"><line x1="34" y1="64" x2="28" y2="82"/><line x1="50" y1="64" x2="44" y2="82"/><line x1="66" y1="64" x2="60" y2="82"/></g>`,heatwave:`<circle cx="48" cy="48" r="24" fill="#d92d20"/><circle cx="48" cy="48" r="34" fill="none" stroke="#f5a524" stroke-width="4" stroke-dasharray="6 7"/>`};
+function renderPage(r){
+  const sc=SCN[S.scn],st=r.st;let body="";
+  if(S.scn==="cricket"){
+    const col=st.wp>=60?"#1fa971":st.wp>=40?"#f5a524":"#ee065e";
+    body=`<div class="score"><span class="big">${esc(st.score)}</span><span class="sub">${esc(st.sub)}</span></div>
+    <div style="font-size:13px;color:#a0a0ac;margin-top:10px">India win probability: <b style="color:${col}">${st.wp}%</b></div>
+    <div class="meter"><i style="width:${st.wp}%;background:${col}"></i></div>
+    <ul class="comm">${st.c.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`;
+  }else if(S.scn==="market"){
+    const up=st.chg>=0;
+    body=`<div class="score"><span class="big" style="color:${up?"#1fa971":"#ee065e"}">Nifty ${up?"+":""}${st.chg.toFixed(1)}%</span><span class="sub">at ${esc(st.n)} IST</span></div>
+    <div class="fig"><svg id="mchart" role="img" aria-label="Nifty intraday change"></svg></div>
+    <ul class="comm"><li>${up?(st.chg>=1?"Broad rally led by banks and autos.":"Index edges higher in thin trade."):(st.chg<-2?"Sharp sell-off as foreign funds exit.":"Selling pressure builds after midday.")}</li></ul>`;
+  }else{
+    body=`<div class="wx"><svg viewBox="0 0 96 96" aria-hidden="true">${wxIcon[st.cond]}</svg>
+    <div><div class="big" style="font:800 40px/1 'Inter Tight',sans-serif">${st.temp} C</div><div class="sub" style="color:#a0a0ac">${st.cond==="clear"?"Clear skies":st.cond==="heavy_rain"?"Heavy rain":"Heatwave"} across the city</div></div>
+    ${st.alert?`<span class="alert">Red alert: flooding in low-lying areas</span>`:""}</div>
+    <ul class="comm"><li>${st.alert?"Local trains suspended on two lines; avoid travel if possible.":st.cond==="heavy_rain"?"Waterlogging reported near three junctions.":st.cond==="heatwave"?"Civic body issues heat advisory for afternoon hours.":"Traffic moving normally on the Western Express Highway."}</li></ul>`;
+  }
+  $("#page").innerHTML=`<div class="pbar"><span class="dot" style="background:#ee065e"></span><span class="dot" style="background:#f5a524"></span><span class="dot" style="background:#1fa971"></span>&nbsp;${esc(sc.site)}<span class="live">LIVE</span></div>
+  <div class="pbody"><h2>${esc(sc.title)}</h2>${body}</div>`;
+  drawMarket();
+}
+function adHTML(w,on){
+  if(!w)return `<div class="ad none"><small>AD SLOT</small><h3>No eligible ad</h3><p>Passback to default demand.</p></div>`;
+  return `<div class="ad"><small>AD | ${esc(w.c.adv)}</small><h3>${esc(w.cr[0])}</h3>
+  <p>${w.fired?"Moment creative, served because: "+esc(w.c.trig.l):on?"Base creative on page context":"Plain contextual targeting"}</p>
+  <div class="row" style="margin-top:auto"><span class="cta">${esc(w.cr[1])}</span>${w.fired?`<span class="pill" style="background:var(--mag)">Trigger on: ${w.mult}x</span>`:`<span class="pill" style="background:#6b6b75">No trigger</span>`}</div></div>`;
+}
+function renderSim(){
+  const sc=SCN[S.scn],i=S.idx[S.scn],r=rank(S.engine);
+  const tl=$("#tl");tl.max=sc.stops.length-1;tl.value=i;
+  $("#tlname").textContent=sc.stops[i].n;
+  $("#stops").innerHTML=sc.stops.map((s,k)=>`<span data-k="${k}" class="${k===i?"on":""}">${esc(s.n)}</span>`).join("");
+  $("#endingRow").style.display=S.scn==="cricket"?"flex":"none";
+  $("#delayv").textContent=S.delay;
+  $("#maxage").textContent=`(max age for ${S.scn} feed: ${MAXAGE[S.scn]>=60?MAXAGE[S.scn]/60+" min":MAXAGE[S.scn]+" s"})`;
+  renderPage(r);
+  $("#ad").innerHTML=adHTML(r.win,S.engine);
+  const w=r.win,blocked=r.rows.filter(x=>x.guard);
+  $("#why").innerHTML=[
+    ["Page category",esc(sc.cat)],["Linked moment",esc(sc.moment)],
+    ["Mood",S.engine?`<span class="pill" style="background:${MOODCOL[r.mood]}">${r.mood}</span>`:"not used"],
+    ["Signal freshness",S.engine?(r.fresh?`<span style="color:var(--pos)">Fresh: ${S.delay} s old</span>`:`<span style="color:var(--neg)">Stale: ${S.delay} s old, triggers off</span>`):"not used"],
+    ["Trigger",w&&w.fired?esc(w.c.trig.l)+" ("+w.mult+"x)":"none"],
+    ["Winning eCPM",w?fmt(w.ecpm):"none"]
+  ].map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join("");
+  $("#blocked").innerHTML=blocked.map(b=>`<p>Blocked ${esc(b.c.adv)}: ${esc(b.reason)}</p>`).join("");
+  $("#mini").innerHTML=`<thead><tr><th>Advertiser</th><th>Status</th><th class="n">eCPM</th></tr></thead><tbody>${r.rows.slice(0,5).map(x=>`<tr class="${x===w?"win":x.elig?"":"out"}"><td>${esc(x.c.adv)}</td><td>${x.elig?(x.fired?"Trigger "+x.mult+"x":"Base"):esc(x.reason)}</td><td class="n">${x.elig?fmt(x.ecpm):"-"}</td></tr>`).join("")}</tbody>`;
+  renderAuction();log(r);
+}
+
+/* ---------- auction ---------- */
+function renderAuction(){
+  const on=rank(true),off=rank(false),sc=SCN[S.scn];
+  $("#a-ctx").textContent=`${sc.label}, ${sc.stops[S.idx[S.scn]].n}${S.scn==="cricket"&&S.idx.cricket===6?" ("+(S.ending==="win"?"India win":"India lose")+")":""}. Mood: ${on.mood}. Feed delay ${S.delay} s (${on.fresh?"fresh":"stale"}).`;
+  $("#a-table").innerHTML=`<thead><tr><th>Advertiser</th><th>Tone</th><th>Trigger</th><th>Fired</th><th>Guard</th><th class="n">Mult.</th><th class="n">Bid</th><th class="n">eCPM</th></tr></thead><tbody>${on.rows.map(x=>`<tr class="${x===on.win?"win":x.elig?"":"out"}"><td>${esc(x.c.adv)}</td><td>${TONE_L[x.c.tone]}</td><td>${x.c.trig?esc(x.c.trig.l):"none"}</td><td>${x.fired?"Yes":"No"}</td><td>${x.guard?`<span style="color:var(--neg)">Blocked</span>`:x.elig?"Allowed":esc(x.reason)}</td><td class="n">${x.mult.toFixed(2)}x</td><td class="n">${x.c.model} ${fmt(x.c.bid)}</td><td class="n">${x.elig?fmt(x.ecpm):"-"}</td></tr>`).join("")}</tbody>`;
+  $("#a-on").textContent=on.win?`${on.win.c.adv}: ${on.win.cr[0]}`:"No eligible ad";
+  $("#a-off").textContent=off.win?`${off.win.c.adv}: ${off.win.cr[0]}`:"No eligible ad";
+  const diff=(on.win&&on.win.c.id)!==(off.win&&off.win.c.id)||(on.win&&on.win.fired);
+  $("#a-diff").innerHTML=diff?`<span style="color:var(--mag)">Yes</span>`:"No, same ad";
+}
+
+/* ---------- log ---------- */
+let lastKey="";
+function log(r){
+  const sc=SCN[S.scn],key=[S.scn,S.idx[S.scn],S.ending,S.delay>MAXAGE[S.scn],S.engine,r.win&&r.win.c.id,CAMPS.length].join("|");
+  if(key===lastKey)return;lastKey=key;
+  const t=new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  LOG.unshift({t,scn:sc.label,stop:sc.stops[S.idx[S.scn]].n,mood:S.engine?r.mood:"n/a",fresh:S.engine?(r.fresh?"Yes":"No"):"n/a",trig:r.win&&r.win.fired?r.win.c.trig.l:"none",blk:r.rows.filter(x=>x.guard).length,win:r.win?r.win.c.adv:"none",ecpm:r.win?fmt(r.win.ecpm):"-",mode:S.engine?"Moment Engine":"Plain"});
+  LOG=LOG.slice(0,60);renderLog();
+}
+function renderLog(){
+  $("#logt").innerHTML=`<thead><tr><th>Time</th><th>Scenario</th><th>Moment</th><th>Mood</th><th>Fresh</th><th>Trigger</th><th class="n">Blocked</th><th>Winner</th><th class="n">eCPM</th><th>Mode</th></tr></thead><tbody>${LOG.map(l=>`<tr><td>${l.t}</td><td>${esc(l.scn)}</td><td>${esc(l.stop)}</td><td>${l.mood}</td><td>${l.fresh}</td><td>${esc(l.trig)}</td><td class="n">${l.blk}</td><td>${esc(l.win)}</td><td class="n">${l.ecpm}</td><td>${l.mode}</td></tr>`).join("")||`<tr><td colspan="10">No decisions yet.</td></tr>`}</tbody>`;
+}
+
+/* ---------- trigger builder ---------- */
+const FIELDS={weather:[["cond","Condition",[["heavy_rain","Heavy rain"],["heatwave","Heatwave"],["clear","Clear"]]],["temp","Temperature (C)",[[30,"30"],[35,"35"],[40,"40"]]]],
+ cricket:[["phase","Match phase",[["innings_break","Innings break"],["drinks_break","Drinks break"],["final_overs","Final overs"],["post_match","Post match"]]],["wp","India win probability (%)",[[40,"40"],[50,"50"],[60,"60"],[70,"70"]]],["res","Result",[["win","India win"],["loss","India lose"]]]],
+ market:[["chg","Nifty change (%)",[[1,"+1.0"],[0.5,"+0.5"],[-1,"-1.0"],[-1.5,"-1.5"],[-2,"-2.0"]]]]};
+function fillFields(){
+  const t=$("#f-type").value;$("#f-field").innerHTML=FIELDS[t].map(f=>`<option value="${f[0]}">${f[1]}</option>`).join("");fillVals();
+}
+function fillVals(){
+  const t=$("#f-type").value,f=FIELDS[t].find(x=>x[0]===$("#f-field").value);
+  $("#f-val").innerHTML=f[2].map(v=>`<option value="${v[0]}">${v[1]}</option>`).join("");
+  const num=typeof f[2][0][0]==="number";$("#f-op").innerHTML=num?`<option value="gte">at least</option><option value="lte">at most</option>`:`<option value="eq">equals</option>`;
+  prev();
+}
+function prev(){
+  const tone=$("#f-tone").value,type=$("#f-type").value;$("#f-multv").textContent=(+$("#f-mult").value).toFixed(2);
+  const warn=[];
+  if(tone==="celebratory"&&type!=="cricket")warn.push("Celebratory tone will be blocked in negative, tense and emergency moods.");
+  if(tone==="aggressive_trading")warn.push("Trading tone is blocked automatically when the index falls 1% or more.");
+  if(tone==="public_service")warn.push("Public-service tone can serve even in a red alert.");
+  if(!warn.length)warn.push("Neutral tone is allowed in every mood except emergency.");
+  $("#f-warn").textContent=warn.join(" ");
+  $("#f-prev").innerHTML=`<div class="ad"><small>AD | ${esc($("#f-adv").value||"Advertiser")}</small><h3>${esc($("#f-head").value||"Headline")}</h3><p>Moment creative</p><div class="row" style="margin-top:auto"><span class="cta">${esc($("#f-cta").value||"CTA")}</span><span class="pill" style="background:var(--mag)">Trigger: ${(+$("#f-mult").value).toFixed(2)}x</span></div></div>`;
+  const base={cricket:1.2,market:0.8,weather:0.5}[type]*( $("#f-only").checked?0.6:1);
+  $("#f-reach").textContent=`About ${base.toFixed(1)} mn impressions while the condition holds today (simulated).`;
+}
+$("#tb").addEventListener("submit",e=>{
+  e.preventDefault();
+  const type=$("#f-type").value,f=$("#f-field").value,raw=$("#f-val").value,v=FIELDS[type].find(x=>x[0]===f)[2].find(x=>String(x[0])===raw)[0];
+  const lbl=$("#f-field").selectedOptions[0].text+" "+$("#f-op").selectedOptions[0].text+" "+$("#f-val").selectedOptions[0].text;
+  const c={id:Date.now(),adv:$("#f-adv").value.trim()||"New advertiser",page:type,model:$("#f-model").value,bid:Math.max(.01,+$("#f-bid").value||.1),ctr:$("#f-model").value==="CPC"?.004:0,tone:$("#f-tone").value,only:$("#f-only").checked,
+    base:$("#f-only").checked?null:[$("#f-head").value,$("#f-cta").value],mom:[$("#f-head").value,$("#f-cta").value],trig:{type,f,op:$("#f-op").value,v,m:Math.min(1.5,+$("#f-mult").value),l:lbl},mine:true};
+  CAMPS.push(c);
+  $("#f-list").innerHTML=CAMPS.filter(x=>x.mine).map(x=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><b style="color:var(--ink)">${esc(x.adv)}</b>: ${esc(x.trig.l)}, ${x.trig.m.toFixed(2)}x</div>`).join("");
+  toast("Trigger live in the simulator");
+  S.scn=type;renderScn();renderSim();location.hash="simulator";
+});
+["#f-adv","#f-head","#f-cta","#f-tone","#f-mult","#f-only","#f-bid"].forEach(id=>$(id).addEventListener("input",prev));
+$("#f-type").addEventListener("change",fillFields);$("#f-field").addEventListener("change",fillVals);
+
+/* ---------- matrix + rollout chart ---------- */
+const MROWS=[["Positive / win","positive"],["Neutral / rain","neutral"],["Tense","tense"],["Negative / loss / fall","negative"],["Crash (-2%+)","crash"],["Emergency","emergency"]];
+$("#matrix").innerHTML=`<thead><tr><th>Mood</th>${TONES.map(t=>`<th>${TONE_L[t]}</th>`).join("")}</tr></thead><tbody>${MROWS.map(([l,m])=>`<tr><td>${l}</td>${TONES.map(t=>ALLOWED[m].includes(t)?`<td class="ok" aria-label="allowed">&#10003;</td>`:`<td class="no" aria-label="blocked">&#10005;</td>`).join("")}</tr>`).join("")}</tbody>`;
+const TEST=[100,101,104,107,109,111,113,115,114,112,106,101],CTRL=[100,100,101,102,102,103,103,104,103,102,101,100];
+function drawR(){
+  const s=$("#rchart");const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const x=i=>34+i*(W-50)/11,y=v=>8+(118-v)*(H-34)/22;
+  const path=a=>a.map((v,i)=>`${i?"L":"M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  s.innerHTML=[100,105,110,115].map(v=>`<line x1="34" x2="${W-16}" y1="${y(v)}" y2="${y(v)}" stroke="#9a9aa5" stroke-opacity=".3"/><text x="28" y="${y(v)+4}" font-size="11" fill="#8a8a94" text-anchor="end">${v}</text>`).join("")
+  +TEST.map((_,i)=>(W>480||i%2===0)?`<text x="${x(i)}" y="${H-6}" font-size="11" fill="#8a8a94" text-anchor="middle">${12+i}:00</text>`:"").join("")
+  +`<path d="${path(CTRL)}" fill="none" stroke="#9a9aa5" stroke-width="2.5"/><path d="${path(TEST)}" fill="none" stroke="#ee065e" stroke-width="3"/>`;
+}
+const ro1=new ResizeObserver(drawR);ro1.observe($("#rchart"));
+const ro2=new ResizeObserver(drawMarket);ro2.observe($("#page"));
+
+/* ---------- events ---------- */
+$("#scn").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.scn=b.dataset.s;renderScn();renderSim()});
+$("#tl").addEventListener("input",e=>{S.idx[S.scn]=+e.target.value;renderSim()});
+$("#stops").addEventListener("click",e=>{const k=e.target.dataset.k;if(k===undefined)return;S.idx[S.scn]=+k;renderSim()});
+$("#ending").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.ending=b.dataset.e;[...$("#ending").children].forEach(x=>x.classList.toggle("on",x===b));if(S.idx.cricket!==6)S.idx.cricket=6;renderSim()});
+$("#delay").addEventListener("input",e=>{S.delay=+e.target.value;renderSim()});
+$("#engine").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.engine=b.dataset.m==="on";[...$("#engine").children].forEach(x=>x.classList.toggle("on",x===b));renderSim()});
+$("#clearlog").addEventListener("click",()=>{LOG=[];lastKey="";renderLog()});
+$("#copylog").addEventListener("click",async()=>{
+  const rows=[["time","scenario","moment","mood","fresh","trigger","blocked","winner","ecpm","mode"],...LOG.map(l=>[l.t,l.scn,l.stop,l.mood,l.fresh,l.trig,l.blk,l.win,l.ecpm,l.mode])];
+  const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+  try{await navigator.clipboard.writeText(csv);toast("Log copied as CSV")}catch(_){toast("Copy not allowed here")}
+});
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),1800)}
+
+/* ---------- moment contracts ---------- */
+const EVS=[
+ {id:"final",kw:["final"],label:"India reach the final",pages:"Cricket pages (Sports > Cricket)",p:42,samples:["Live: India vs Australia, semi-final","Road to the final: what India need","Final preview: likely XI and pitch report"],news:"Key bowler listed as doubtful for the semi-final. Flagged for review; price unchanged until the data model updates.",settle:"Tournament feed confirms qualification. A washed-out semi-final is resolved by tournament rules; anything unclear goes to a person.",yes:"Final booked! 30% off for the next 2 hours",no:"Tough exit. Dinner is 20% off tonight",reg:false},
+ {id:"fall",kw:["nifty","sensex","market","crash","fall"],label:"Nifty falls 2% or more in a day",pages:"Markets pages (Business and Finance > Financial Markets)",p:8,samples:["Markets live: Nifty and Sensex today","What a 2% fall means for your SIP","Top losers this week"],news:"Overseas rate decision due tonight; volatility risk flagged. Price unchanged until the data model updates.",settle:"Exchange closing data confirms the day's move. A trading halt or data correction goes to a person.",yes:"Markets fall, SIPs keep going. Stay the course",no:"Calm markets are a good time to start a SIP",reg:true},
+ {id:"rain",kw:["rain","monsoon","flood"],label:"Heavy rain in Mumbai",pages:"City pages (News > Local News), Mumbai readers",p:35,samples:["Mumbai today: traffic, weather and civic updates","Local train status live","Waterlogging hotspots this week"],news:"Weather service raises Thursday's rain alert. Flagged for review; price unchanged until the data model updates.",settle:"Weather feed confirms rainfall above the heavy-rain threshold. A red alert switches the slot to public-service ads only.",yes:"Rain outside? Your cab is 2 minutes away",no:"Clear skies tonight: take the sea-face drive",reg:false},
+ {id:"win",kw:["win","beat","victory"],label:"India win tonight's match",pages:"Cricket pages (Sports > Cricket)",p:55,samples:["Live: India vs Australia, 3rd ODI","Match centre: scorecard","Post-match analysis"],news:"Toss and pitch report favour the chasing side. Flagged for review; price unchanged until the data model updates.",settle:"Official match feed confirms the result. A no-result or tie releases the contract.",yes:"India win! Celebrate with 25% off",no:"Tough loss. Unwind with 20% off tonight",reg:false}
+];
+let MC=null,BOOK=[],stepTimer=[];
+const usd=n=>"$"+Math.round(n).toLocaleString("en-US");
+function parseText(t){
+  const lo=t.toLowerCase();
+  const ev=EVS.find(e=>e.kw.some(k=>lo.includes(k)))||EVS[0];
+  const hm=lo.match(/(\d+(?:\.\d+)?)\s*(hours|hour|hrs|hr)/);
+  const bm=t.match(/(\brs\.?|\binr|₹)\s*\d[\d.,]*\s*(lakhs?|crore|cr)?\b/i)||t.match(/\$\s*\d[\d.,]*\s*(k|m)?\b/i);
+  let budget="Not stated";
+  if(bm){budget=bm[0].trim().replace(/^rs\.?/i,"Rs").replace(/^inr/i,"Rs")}
+  const pm=t.match(/my ([a-z ]{2,30}?) (offer|ad|campaign)/i);
+  return {ev,hours:hm?+hm[1]:2,budget,product:pm?pm[1]+" "+pm[2]:"your ad"};
+}
+function renderTerms(){
+  const m=MC;
+  $("#mc-terms").innerHTML=[["Event",esc(m.ev.label)],["If it happens","Run "+esc(m.product)+" for "+m.hours+" hour"+(m.hours===1?"":"s")],["Pages",esc(m.ev.pages)],["Budget cap",esc(m.budget)],["Creative if yes",esc(m.ev.yes)],["Creative if no",esc(m.ev.no)],["Settled by","Official data feed"]].map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join("");
+}
+function renderSteps(animate){
+  const m=MC,e=m.ev;
+  const st=[
+   ["Turned plain English into a contract",`Event: ${esc(e.label)}. Window: ${m.hours} h. Budget cap: ${esc(m.budget)}.`,"You confirm the structured terms before booking"],
+   ["Found qualifying pages",e.samples.map(esc).join(" | "),"Confidence above 0.8; weekly human spot check"],
+   ["Watched the news for repricing",esc(e.news),"Flags only; the data model sets the price"],
+   ["Drafted both-outcome creatives",`Yes: "${esc(e.yes)}" | No: "${esc(e.no)}"`,"Brand approves every version"],
+   ["Wrote settlement rules",esc(e.settle),"Official feed decides; unclear cases go to a person"],
+   ["Wrote terms and checked compliance",e.reg?"Investment ad detected: compliance review required before launch.":"No regulated category detected. Plain-language terms drafted.","Legal review before launch"]
+  ];
+  $("#mc-steps").innerHTML=st.map(x=>`<li><span class="tick">&#10003;</span><div><b>${x[0]}</b><span>${x[1]}</span><em>Guardrail: ${x[2]}</em></div></li>`).join("");
+  stepTimer.forEach(clearTimeout);stepTimer=[];
+  const lis=[...$("#mc-steps").children],reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  lis.forEach((li,i)=>{if(!animate||reduce)li.classList.add("on");else stepTimer.push(setTimeout(()=>li.classList.add("on"),250+i*350))});
+}
+function price(){
+  const imp=+$("#mc-imp").value,cpm=+$("#mc-cpm").value,p=+$("#mc-p").value/100,r=+$("#mc-r").value/100;
+  const full=imp*1e6/1000*cpm,ev=full*p,fee=ev*r;
+  $("#mc-impv").textContent=imp+" mn";$("#mc-cpmv").textContent="$"+cpm.toFixed(2);$("#mc-pv").textContent=Math.round(p*100)+"%";$("#mc-rv").textContent=Math.round(r*100)+"%";
+  $("#mc-full").textContent=usd(full);$("#mc-ev").textContent=usd(ev);$("#mc-fee").textContent=usd(fee);
+  return {imp,cpm,p,full,ev,fee};
+}
+function draft(animate){
+  MC=parseText($("#mc-text").value||"");
+  $("#mc-p").value=MC.ev.p;
+  renderTerms();renderSteps(animate);price();
+}
+function renderBook(){
+  const tot=BOOK.reduce((a,b)=>a+(b.status==="happened"?b.full:b.fee),0);
+  $("#mc-total").textContent=BOOK.length?`Booked publisher revenue: ${usd(tot)}`:"";
+  $("#mc-table").innerHTML=`<thead><tr><th>Event</th><th>Product</th><th class="n">Upfront</th><th class="n">If it happens</th><th>Status</th><th>Simulate outcome</th></tr></thead><tbody>${BOOK.map((b,i)=>`<tr><td>${esc(b.label)}</td><td>${esc(b.product)}</td><td class="n">${usd(b.fee)}</td><td class="n">${usd(b.full)}</td><td>${b.status==="waiting"?"Waiting for the event":b.status==="happened"?`<span style="color:var(--mag);font-weight:700">Triggered: serving now, charged ${usd(b.full)}</span>`:`Expired: released, ${usd(b.fee)} fee kept`}</td><td>${b.status==="waiting"?`<button class="mini" data-i="${i}" data-o="happened">It happens</button><button class="mini" data-i="${i}" data-o="expired">It doesn't</button>`:"Settled"}</td></tr>`).join("")||`<tr><td colspan="6">No contracts yet. Draft one above and press Book contract.</td></tr>`}</tbody>`;
+}
+$("#mc-parse").addEventListener("click",()=>draft(true));
+$("#mc-presets").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;$("#mc-text").value=b.dataset.t;draft(true)});
+["#mc-imp","#mc-cpm","#mc-p","#mc-r"].forEach(id=>$(id).addEventListener("input",price));
+$("#mc-book").addEventListener("click",()=>{if(!MC)draft(false);const pr=price();BOOK.unshift({label:MC.ev.label,product:MC.product,fee:pr.fee,full:pr.full,status:"waiting"});renderBook();toast("Contract booked: reservation fee "+usd(pr.fee))});
+$("#mc-table").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;BOOK[+b.dataset.i].status=b.dataset.o;renderBook()});
+draft(false);renderBook();
+
+/* ---------- routing ---------- */
+const VIEWS=["simulator","how","triggers","contracts","auction","log","rollout"];
+function route(){
+  const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"simulator";
+  VIEWS.forEach(x=>$("#v-"+x).classList.toggle("on",x===v));
+  document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));
+  if(v==="rollout")drawR();if(v==="simulator")drawMarket();
+}
+window.addEventListener("hashchange",route);
+
+renderScn();fillFields();renderSim();route();
+}
+</script>
+</body>
+</html>
